@@ -1,0 +1,16 @@
+{
+    "name": "LionTask",
+    "version": "0.2.1",
+    "keywords": "TASKS",
+    "description": "Scheduled task execution for Arduino",
+    "authors":
+    {
+        "name": "ilya levochkin",
+        "email": "leva.the.lion@gmail.com"
+    },
+    "export": {
+      "include": "libraries/LionTask"
+    },
+    "frameworks": "arduino",
+    "platforms": "*"
+}
