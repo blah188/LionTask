@@ -1,1 +1,31 @@
-TASK	KEYWORD1
+#######################################
+# Syntax Coloring Map for LionTask
+#######################################
+
+#######################################
+# Datatypes (KEYWORD1)
+#######################################
+
+LionTask	KEYWORD1
+LionCriticalTask	KEYWORD1
+LionTimerTask	KEYWORD1
+LionShortTimerTask	KEYWORD1
+LionCrudeTimerTask	KEYWORD1
+LionSimpleTask	KEYWORD1
+
+#######################################
+# Methods and Functions (KEYWORD2)
+#######################################
+
+Setup	KEYWORD2
+Loop	KEYWORD2
+Yield	KEYWORD2
+Delay	KEYWORD2
+TaskNumber	KEYWORD2
+DebugDump	KEYWORD2
+GetDebugDump	KEYWORD2
+Name	KEYWORD2
+ExecuteNow	KEYWORD2
+Execute	KEYWORD2
+ExecuteEachMs	KEYWORD2
+TaskInnerBody	KEYWORD2

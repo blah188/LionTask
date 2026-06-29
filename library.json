@@ -1,16 +1,28 @@
 {
-    "name": "LionTask",
-    "version": "0.2.1",
-    "keywords": "TASKS",
-    "description": "Scheduled task execution for Arduino",
-    "authors":
+  "name": "LionTask",
+  "version": "1.0.0",
+  "description": "Tiny cooperative (run-to-completion) task scheduler for ESP8266 and AVR. Pump LionTask::Loop() from loop() — each task runs to completion on the main context, with no preemption and no per-task stack. Subclass LionTimerTask / LionShortTimerTask / LionCrudeTimerTask / LionCriticalTask, or use LionSimpleTask to run a lambda without subclassing (ESP only). Tasks register by pointer and are non-copyable. Depends on LionArray. On ESP32 use LionRtosTask instead.",
+  "keywords": "task, scheduler, cooperative, timer, esp8266, avr, embedded, arduino",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/blah188/LionTask.git"
+  },
+  "authors": [
     {
-        "name": "ilya levochkin",
-        "email": "leva.the.lion@gmail.com"
-    },
-    "export": {
-      "include": "libraries/LionTask"
-    },
-    "frameworks": "arduino",
-    "platforms": "*"
+      "name": "leva",
+      "email": "leva.the.lion@gmail.com",
+      "maintainer": true
+    }
+  ],
+  "license": "0BSD",
+  "frameworks": "arduino",
+  "platforms": ["espressif8266", "atmelavr"],
+  "headers": "LionTask.h",
+  "dependencies": [
+    {
+      "owner": "leva",
+      "name": "LionArray",
+      "version": "^1.0.0"
+    }
+  ]
 }

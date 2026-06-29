@@ -1,5 +1,33 @@
 #pragma once
-#include <nonstd.h>
+#include <Arduino.h>
+
+// =============================================================================
+//  LionTask — a tiny cooperative (run-to-completion) task scheduler for
+//  ESP8266 and classic AVR. You pump it from loop(); every task runs to
+//  completion on the main context — there is NO preemption and NO stack per
+//  task, so a task that blocks blocks everything. (On ESP32 use real FreeRTOS
+//  tasks via LionRtosTask instead — a cooperative scheduler is pointless there.)
+//
+//  Contract — read before using:
+//   * Identity by pointer. Each task registers itself (by `this`) into a shared
+//     static list in its constructor and removes itself in its destructor.
+//     Therefore tasks are NON-COPYABLE (copy ctor / assignment are = delete) —
+//     create each task once, as a global/static or via `new`, and never copy it.
+//   * Lifetime. A heap task may `delete this` from its own TaskBody() (that is
+//     exactly what a one-shot LionSimpleTask does); a stack/global task must
+//     outlive the last LionTask::Loop()/Yield() call that can reach it.
+//   * Cooperation. Keep each TaskBody() short. Critical tasks additionally run
+//     during LionTask::Yield()/Delay(), so keep those especially short.
+//   * Scheduling. By default ONE regular task runs per Loop() call (round-robin
+//     fairness); critical tasks all run every Loop() and every Yield(). Comment
+//     out EXECUTE_SINGLE_TASK_PER_LOOP below to run every due regular task.
+//   * Not reentrant / not thread-safe. Create and pump tasks from one context.
+//
+//  Depends on LionArray (leva/LionArray) for its internal task registry.
+//  LionSimpleTask (run a lambda without subclassing) needs std::function and is
+//  therefore only available where <functional> exists (ESP); on classic AVR it
+//  is compiled out — use a Lion*Task subclass instead.
+// =============================================================================
 
 #define LION_TASKS
 //#define TRACK_CRITICAL_TIMES    50
@@ -29,7 +57,11 @@ public:
     static void Delay(uint32_t ms);
     static int TaskNumber();
     static void DebugDump();
+#ifndef __AVR__
+    // Returns a String (heap-allocating); excluded on classic AVR where String
+    // churn fragments the tiny heap. Use DebugDump() (prints to Serial) there.
     static String GetDebugDump();
+#endif
 
     const char *Name() {return name_;}
 
@@ -37,6 +69,12 @@ public:
     {
         ExecuteInMs(0);
     }
+
+    // Non-copyable: a task is registered in a shared list by its `this` pointer
+    // (see contract above). A copy would not be registered yet its destructor
+    // would still touch the list — copying is meaningless and unsafe.
+    LionTask(const LionTask &) = delete;
+    LionTask &operator=(const LionTask &) = delete;
 
 protected:
     LionTask(const __FlashStringHelper *name = NULL, bool critical = false);
@@ -61,7 +99,7 @@ class LionCriticalTask: public LionTask
 {
 protected:
     uint16_t delay_;
-public:    
+public:
     LionCriticalTask(const __FlashStringHelper *name, uint32_t delay): LionTask(name, true)
     {
         delay_ = delay;
@@ -77,17 +115,23 @@ protected:
     {
 #ifdef TRACK_CRITICAL_TIMES
         uint32_t start = millis();
-#endif        
+#endif
         TaskInnerBody();
 #ifdef TRACK_CRITICAL_TIMES
         uint32_t take = millis() - start;
         if (take > TRACK_CRITICAL_TIMES)
-#ifdef ESP8266
-            Serial.printf_P(PSTR("!!! Critical task %s taked %lu ms\n"), name_, take);
+#ifdef __AVR__
+        {   // Classic AVR's Serial (Print) has no printf/printf_P.
+            Serial.print(F("!!! Critical task "));
+            Serial.print(name_);
+            Serial.print(F(" took "));
+            Serial.print(take);
+            Serial.println(F(" ms"));
+        }
 #else
-            Serial.printf(F("!!! Critical task %s taked %lu ms\n"), name_, take);
-#endif            
-#endif        
+            Serial.printf_P(PSTR("!!! Critical task %s took %lu ms\n"), name_, take);
+#endif
+#endif
         ExecuteInMs(delay_);
     }
     virtual void TaskInnerBody() = 0;
@@ -171,27 +215,33 @@ protected:
     virtual void TaskInnerBody() = 0;
 };
 
-// Intended to executa inline, without descendant classes, like:
-// LionSimpleTask::ExecuteEachMs([]() { Serial.printlb("Ping"); }, 10000);
+// Intended to execute inline, without descendant classes, like:
+//   LionSimpleTask::ExecuteEachMs([]() { Serial.println("Ping"); }, 10000);
+// Requires std::function (i.e. <functional>): available on ESP, not on classic
+// AVR. On targets without <functional> this class is compiled out — subclass a
+// Lion*Task instead.
+#if __has_include(<functional>)
+#include <functional>
+
 class LionSimpleTask: public LionTask
 {
 private:
     bool _repeat;
     uint32_t _millis;
 
-    nonstd::function<void()> _task;
-    LionSimpleTask(nonstd::function<void()> task, uint32_t millis, bool repeat, const __FlashStringHelper *name): LionTask(name), _task(task)
+    std::function<void()> _task;
+    LionSimpleTask(std::function<void()> task, uint32_t millis, bool repeat, const __FlashStringHelper *name): LionTask(name), _task(task)
     {
         _repeat = repeat;
         ExecuteInMs(_millis = millis);
     }
 
 public:
-    static void Execute(nonstd::function<void()> task, uint32_t millis, const __FlashStringHelper *name = NULL)
+    static void Execute(std::function<void()> task, uint32_t millis, const __FlashStringHelper *name = NULL)
     {
         new LionSimpleTask(task, millis, false, name);
     }
-    static void ExecuteEachMs(nonstd::function<void()> task, uint32_t millis, const __FlashStringHelper *name = NULL)
+    static void ExecuteEachMs(std::function<void()> task, uint32_t millis, const __FlashStringHelper *name = NULL)
     {
         new LionSimpleTask(task, millis, true, name);
     }
@@ -203,7 +253,7 @@ private:
         if (_repeat)
             ExecuteInMs(_millis);
         else
-            delete this; 
+            delete this;
     }
 };
-
+#endif // __has_include(<functional>)
