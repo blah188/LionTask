@@ -170,6 +170,16 @@ void LionTask::Yield()
    auto now = millis();
    for (int i = 0; i < criticalTasks.Length(); i++)
         ExecuteIfNeed(criticalTasks[i], now);
+   // Feed the watchdog here too, not only in Loop(): Yield() is what long-running
+   // code calls from *inside* an operation that will not return to loop() for a
+   // while (a chunked network read, a scan over many files). Without this it was a
+   // no-op whenever the sketch had no critical tasks, so callers replacing a direct
+   // ESP.wdtFeed() with Yield() silently lost their watchdog feed.
+#if defined(ESP8266)
+   ESP.wdtFeed();
+#elif defined(ESP32)
+   ::yield(); // hands the CPU to other FreeRTOS tasks; the idle task feeds the TWDT
+#endif
 }
 
 void LionTask::Delay(uint32_t ms)

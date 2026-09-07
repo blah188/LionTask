@@ -3,10 +3,17 @@
 
 // =============================================================================
 //  LionTask — a tiny cooperative (run-to-completion) task scheduler for
-//  ESP8266 and classic AVR. You pump it from loop(); every task runs to
+//  ESP8266, ESP32 and classic AVR. You pump it from loop(); every task runs to
 //  completion on the main context — there is NO preemption and NO stack per
-//  task, so a task that blocks blocks everything. (On ESP32 use real FreeRTOS
-//  tasks via LionRtosTask instead — a cooperative scheduler is pointless there.)
+//  task, so a task that blocks blocks everything.
+//
+//  On ESP32 you normally want real FreeRTOS tasks (LionRtosTask). But running
+//  this scheduler there is a legitimate choice, not a mistake: a codebase ported
+//  from ESP8266 keeps its single-threaded assumptions — one shared network
+//  client, unguarded shared state, handlers that touch anything — and those hold
+//  only while everything runs in one task. Preemption is easy to switch on and
+//  very hard to make safe after the fact, so porting first and moving individual
+//  blocking operations into worker tasks later is the safer order.
 //
 //  Contract — read before using:
 //   * Identity by pointer. Each task registers itself (by `this`) into a shared
@@ -53,6 +60,10 @@ protected:
 public:
     static void Setup();
     static void Loop();
+    // Call from inside a long operation that will not return to loop() for a while
+    // (a chunked network read, a scan over many files). Runs the critical tasks AND
+    // feeds the watchdog (ESP8266) / hands the CPU to other FreeRTOS tasks (ESP32),
+    // so it is a safe platform-neutral replacement for a direct ESP.wdtFeed().
     static void Yield();
     static void Delay(uint32_t ms);
     static int TaskNumber();

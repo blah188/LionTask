@@ -1,7 +1,7 @@
 {
   "name": "LionTask",
-  "version": "1.0.0",
-  "description": "Tiny cooperative (run-to-completion) task scheduler for ESP8266 and AVR. Pump LionTask::Loop() from loop() — each task runs to completion on the main context, with no preemption and no per-task stack. Subclass LionTimerTask / LionShortTimerTask / LionCrudeTimerTask / LionCriticalTask, or use LionSimpleTask to run a lambda without subclassing (ESP only). Tasks register by pointer and are non-copyable. Depends on LionArray. On ESP32 use LionRtosTask instead.",
+  "version": "1.1.0",
+  "description": "Tiny cooperative (run-to-completion) task scheduler for ESP8266, ESP32 and AVR. Pump LionTask::Loop() from loop() — each task runs to completion on the main context, with no preemption and no per-task stack. Subclass LionTimerTask / LionShortTimerTask / LionCrudeTimerTask / LionCriticalTask, or use LionSimpleTask to run a lambda without subclassing (ESP only). Tasks register by pointer and are non-copyable. Depends on LionArray. On ESP32 real FreeRTOS tasks (LionRtosTask) are usually the better fit, but running this scheduler there is supported and is the safe way to port an ESP8266 codebase that relies on single-threaded execution.",
   "keywords": "task, scheduler, cooperative, timer, esp8266, avr, embedded, arduino",
   "repository": {
     "type": "git",
@@ -16,7 +16,7 @@
   ],
   "license": "0BSD",
   "frameworks": "arduino",
-  "platforms": ["espressif8266", "atmelavr"],
+  "platforms": ["espressif8266", "espressif32", "atmelavr"],
   "headers": "LionTask.h",
   "dependencies": [
     {

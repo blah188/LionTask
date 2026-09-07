@@ -3,6 +3,24 @@
 All notable changes to LionTask are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-09-05
+
+### Fixed
+- **`Yield()` did not feed the watchdog.** It only ran the critical tasks, so in a
+  sketch with no critical tasks it was a complete no-op. Code that called it from
+  inside a long operation — a chunked network read, a scan over many files — got no
+  watchdog feed at all, and replacing a direct `ESP.wdtFeed()` with `LionTask::Yield()`
+  silently removed the protection. `Yield()` now feeds the watchdog on ESP8266 and
+  hands the CPU to other tasks on ESP32, which is what its documented role implies.
+
+### Added
+- **ESP32 support** (`espressif32` / `esp32` added to the manifests). Nothing in the
+  scheduler was ESP8266-specific; the two `ESP.wdtFeed()` calls were already guarded.
+  On ESP32 real FreeRTOS tasks (LionRtosTask) are usually the better fit, but running
+  this scheduler there is supported and deliberate: it is the safe way to port an
+  ESP8266 codebase whose single-threaded assumptions (one shared network client,
+  unguarded shared state) hold only while everything runs in one task.
+
 ## [1.0.0] - 2026-06-29
 
 First public release (extracted and hardened from the in-tree LocalLibs/LionTask).
